@@ -158,6 +158,22 @@ describe('cached', () => {
     await assert.rejects(cached(new Map(), 'k', 1000, async () => { throw new Error('down'); }), /down/);
   });
 
+  test('shares one load between concurrent misses', async () => {
+    const store = new Map();
+    let finish;
+    const load = mock.fn(() => new Promise((r) => (finish = r)));
+    const calls = [cached(store, 'k', 60_000, load), cached(store, 'k', 60_000, load)];
+    finish('data');
+    assert.deepEqual(await Promise.all(calls), ['data', 'data']);
+    assert.equal(load.mock.callCount(), 1);
+  });
+
+  test('retries the load after a failed one', async () => {
+    const store = new Map();
+    await assert.rejects(cached(store, 'k', 60_000, async () => { throw new Error('down'); }));
+    assert.equal(await cached(store, 'k', 60_000, async () => 'ok'), 'ok');
+  });
+
   test('passes loaded data to a ttl function', async () => {
     const store = new Map();
     await cached(store, 'k', (data) => data.length, async () => [1, 2, 3]);

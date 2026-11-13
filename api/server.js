@@ -165,19 +165,31 @@ export function ratesExpiry(rates, now = new Date()) {
 // Tiny in-memory cache: Map of { data, expiresAt }, the oldest entry is evicted past the limit.
 // `ttl` is either milliseconds or a function (data) => expiresAt timestamp.
 // When the upstream API fails, stale data is better than nothing.
+// Concurrent misses for the same key share one in-flight load instead of each hitting upstream.
+const inFlight = new WeakMap();
+
 export async function cached(store, key, ttl, load, limit = Infinity) {
   const hit = store.get(key);
   if (hit && hit.expiresAt > Date.now()) return hit.data;
+  if (!inFlight.has(store)) inFlight.set(store, new Map());
+  const pending = inFlight.get(store);
+  if (!pending.has(key)) {
+    pending.set(key, refresh(store, key, ttl, load, limit).finally(() => pending.delete(key)));
+  }
   try {
-    const data = await load();
-    store.delete(key);
-    store.set(key, { data, expiresAt: typeof ttl === 'function' ? ttl(data) : Date.now() + ttl });
-    if (store.size > limit) store.delete(store.keys().next().value);
-    return data;
+    return await pending.get(key);
   } catch (err) {
     if (hit) return hit.data;
     throw err;
   }
+}
+
+async function refresh(store, key, ttl, load, limit) {
+  const data = await load();
+  store.delete(key);
+  store.set(key, { data, expiresAt: typeof ttl === 'function' ? ttl(data) : Date.now() + ttl });
+  if (store.size > limit) store.delete(store.keys().next().value);
+  return data;
 }
 
 // Nominatim policy: max 1 request per second. Every call waits for the previous one + 1 s.
