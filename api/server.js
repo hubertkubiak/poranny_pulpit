@@ -4,6 +4,8 @@ const PORT = 3000;
 const DEFAULT_LOCATION = { lat: 52.23, lon: 21.01, place: 'Warszawa' };
 const CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP'];
 const WEATHER_CACHE_LIMIT = 100;
+// The place name is optional: past this time the weather goes out with `place: null`.
+const PLACE_TIMEOUT_MS = 2000;
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -186,6 +188,16 @@ export function throttle(task, gapMs = 1000) {
   return run;
 }
 
+// Rejects if `promise` does not settle within `ms`. The original promise keeps running,
+// so a slow Nominatim lookup still lands in the cache for the next request.
+export function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`timeout after ${ms} ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 async function fetchJson(url, headers = {}) {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error(`${response.status} ${url.split('?')[0]}`);
@@ -261,7 +273,10 @@ app.get('/api/federation-manifest', (req, res) => {
 
 app.get('/api/weather', async (req, res) => {
   const coords = parseCoords(req.query);
-  const [weather, place] = await Promise.allSettled([loadWeather(coords), loadPlace(coords)]);
+  const [weather, place] = await Promise.allSettled([
+    loadWeather(coords),
+    withTimeout(loadPlace(coords), PLACE_TIMEOUT_MS),
+  ]);
   if (weather.status === 'rejected') {
     // fetchJson strips the query string from errors, so coordinates never reach the logs.
     console.error('weather:', weather.reason.message);

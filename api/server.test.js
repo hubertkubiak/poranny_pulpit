@@ -15,6 +15,7 @@ import {
   ratesExpiry,
   roundCoord,
   throttle,
+  withTimeout,
 } from './server.js';
 
 describe('parseCoords', () => {
@@ -174,6 +175,16 @@ test('throttle spaces out consecutive calls', async () => {
   const starts = [];
   await Promise.all([1, 2].map(() => throttle(async () => starts.push(Date.now()), 50)));
   assert.ok(starts[1] - starts[0] >= 45, `gap was ${starts[1] - starts[0]} ms`);
+});
+
+describe('withTimeout', () => {
+  test('resolves with the value when the promise is fast enough', async () => {
+    assert.equal(await withTimeout(Promise.resolve('ok'), 50), 'ok');
+  });
+
+  test('rejects when the promise takes too long', async () => {
+    await assert.rejects(withTimeout(new Promise(() => {}), 20), /timeout/);
+  });
 });
 
 describe('HTTP', () => {
