@@ -143,16 +143,37 @@ function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function endOfDay(now = new Date()) {
-  const midnight = new Date(now);
-  midnight.setHours(24, 0, 0, 0);
-  return midnight.getTime();
+// "Today" means today in Poland, whatever timezone the server runs in.
+const TIME_ZONE = 'Europe/Warsaw';
+const isoDateFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
+const partsFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIME_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+});
+
+// Offset of Warsaw time from UTC at the given instant, in ms (+1 h in winter, +2 h in summer).
+function zoneOffset(timestamp) {
+  const p = Object.fromEntries(partsFormat.formatToParts(timestamp).map(({ type, value }) => [type, +value]));
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return asUtc - Math.floor(timestamp / 1000) * 1000;
 }
 
+// "YYYY-MM-DD" in Warsaw.
 export function isoDate(now = new Date()) {
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+  return isoDateFormat.format(now);
+}
+
+// Timestamp of the next midnight in Warsaw.
+export function endOfDay(now = new Date()) {
+  const [year, month, day] = isoDate(now).split('-').map(Number);
+  const midnightAsUtc = Date.UTC(year, month - 1, day + 1);
+  return midnightAsUtc - zoneOffset(midnightAsUtc - zoneOffset(midnightAsUtc));
 }
 
 // NBP publishes table A on business days around noon. Until today's quote is in,

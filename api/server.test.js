@@ -114,16 +114,24 @@ test('breedFromUrl formats breed and sub-breed', () => {
   assert.equal(breedFromUrl('https://images.dog.ceo/breeds/pug/n02110958_1975.jpg'), 'Pug');
 });
 
-test('endOfDay returns the next local midnight', () => {
-  const midnight = new Date(endOfDay(new Date(2026, 9, 31, 8, 30)));
-  assert.deepEqual(
-    [midnight.getFullYear(), midnight.getMonth(), midnight.getDate(), midnight.getHours()],
-    [2026, 10, 1, 0],
-  );
+describe('Warsaw dates', () => {
+  test('endOfDay returns the next midnight in Warsaw in winter (UTC+1)', () => {
+    assert.equal(endOfDay(new Date('2026-10-31T08:30:00Z')), Date.parse('2026-10-31T23:00:00Z'));
+  });
+
+  test('endOfDay returns the next midnight in Warsaw in summer (UTC+2)', () => {
+    // 22:30 UTC is already 00:30 the next day in Warsaw.
+    assert.equal(endOfDay(new Date('2026-07-15T22:30:00Z')), Date.parse('2026-07-16T22:00:00Z'));
+  });
+
+  test('isoDate uses the Warsaw calendar day', () => {
+    assert.equal(isoDate(new Date('2026-07-15T22:30:00Z')), '2026-07-16');
+    assert.equal(isoDate(new Date('2026-11-13T12:00:00Z')), '2026-11-13');
+  });
 });
 
 describe('ratesExpiry', () => {
-  const morning = new Date(2026, 10, 13, 8, 0);
+  const morning = new Date('2026-11-13T07:00:00Z'); // 08:00 in Warsaw
 
   test("re-checks in an hour while today's quote is not published yet", () => {
     assert.equal(ratesExpiry({ date: '2026-11-12' }, morning), morning.getTime() + 60 * 60 * 1000);
