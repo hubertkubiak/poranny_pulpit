@@ -3,7 +3,8 @@ import express from 'express';
 const PORT = 3000;
 const DEFAULT_LOCATION = { lat: 52.23, lon: 21.01, place: 'Warszawa' };
 const CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP'];
-const WEATHER_CACHE_LIMIT = 100;
+// Max entries in the per-coordinate caches (weather and place names).
+const COORDS_CACHE_LIMIT = 100;
 // The place name is optional: past this time the weather goes out with `place: null`.
 const PLACE_TIMEOUT_MS = 2000;
 const MINUTE = 60 * 1000;
@@ -230,7 +231,7 @@ function loadWeather({ lat, lon }) {
     '&hourly=temperature_2m&daily=temperature_2m_min,temperature_2m_max' +
     '&forecast_days=2&timezone=auto';
   return cached(weatherCache, `${lat},${lon}`, 15 * MINUTE, async () =>
-    normalizeWeather(await fetchJson(url)), WEATHER_CACHE_LIMIT);
+    normalizeWeather(await fetchJson(url)), COORDS_CACHE_LIMIT);
 }
 
 function loadPlace({ lat, lon, isDefault }) {
@@ -239,7 +240,7 @@ function loadPlace({ lat, lon, isDefault }) {
     `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}` +
     '&format=jsonv2&zoom=10&accept-language=pl';
   return cached(placeCache, `${lat},${lon}`, 7 * DAY, async () =>
-    pickPlace(await throttle(() => fetchJson(url, { 'User-Agent': USER_AGENT }))), WEATHER_CACHE_LIMIT);
+    pickPlace(await throttle(() => fetchJson(url, { 'User-Agent': USER_AGENT }))), COORDS_CACHE_LIMIT);
 }
 
 function loadRates() {
