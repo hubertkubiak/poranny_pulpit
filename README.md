@@ -241,6 +241,8 @@ Osobne skrypty:
 
 > 💡 `api/.env` jest w `.gitignore`. Email trafia tylko do nagłówka `User-Agent` zapytań backend → Nominatim, nigdy do frontu.
 
+> ⚠️ Adresy są wpisane na sztywno, żeby kod był jak najprostszy: API (`http://localhost:3000`) w `shell/src/main.ts` i w `widget.ts` każdego remote'a, URL-e remote'ów w `FEDERATION_MANIFEST` w `api/server.js`, a dozwolone originy w `ALLOWED_ORIGIN` tamże. Zmiana portu albo deploy wymaga poprawienia wszystkich tych miejsc (zob. ćwiczenie 7).
+
 ---
 
 ## 🧪 Testy
@@ -304,7 +306,7 @@ poranny-pulpit/
 4. **Nowy remote w innym frameworku:** dodaj `mfe-quote` w React (Native Federation ma adapter esbuild) i dopisz go do manifestu.
 5. **Feature flag:** API zwraca różne manifesty zależnie od parametru (`?beta=1`).
 6. **Origin i uprawnienia przeglądarki:** zezwól na lokalizację w shellu (`:4200`), a potem uruchom `mfe-weather` samodzielnie (`:4201`) i zobacz, że przeglądarka pyta ponownie. Kod remote'a załadowany przez federację wykonuje się w originie hosta, więc dziedziczy jego uprawnienia, localStorage i cookies. Zastanów się, co to oznacza dla bezpieczeństwa.
-7. **Deploy:** wrzuć remote'y na osobne hostingi statyczne i podmień URL-e w manifeście.
+7. **Deploy:** wrzuć remote'y na osobne hostingi statyczne i podmień URL-e w manifeście. Adres API przenieś z kodu do konfiguracji (np. `environment.ts` per projekt albo plik `config.json` pobierany przy starcie) i dopasuj CORS w API.
 
 ---
 
