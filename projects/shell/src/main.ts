@@ -6,7 +6,10 @@ const MANIFEST_URL = 'http://localhost:3000/api/federation-manifest';
 
 async function start() {
   const manifest: Record<string, string> = await fetch(MANIFEST_URL)
-    .then((res) => res.json())
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .catch((err) => {
       console.error('Nie udało się pobrać manifestu federacji', err);
       return {};
