@@ -71,4 +71,18 @@ describe('Widget', () => {
     const el = await render(new Response(null, { status: 502 }));
     expect(el.querySelector('.error')).not.toBeNull();
   });
+
+  it('retries the request from the error state', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(null, { status: 502 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const fixture = TestBed.createComponent(Widget);
+    await fixture.whenStable();
+
+    fetchMock.mockResolvedValueOnce(Response.json(RATES));
+    fixture.nativeElement.querySelector('.retry').click();
+    await fixture.whenStable();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.querySelectorAll('li').length).toBe(4);
+  });
 });

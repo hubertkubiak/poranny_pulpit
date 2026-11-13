@@ -7,7 +7,10 @@
     <p class="caption">{{ d.caption }}</p>
   </div>
 } @else if (dog.error()) {
-  <p class="error">Pies dnia poszedł na spacer. Wróci za chwilę.</p>
+  <div class="error">
+    <p>Pies dnia poszedł na spacer. Wróci za chwilę.</p>
+    <button type="button" class="retry" (click)="dog.reload()">Spróbuj ponownie</button>
+  </div>
 } @else {
   <div class="skeleton" aria-label="Ładowanie psa dnia">
     <span class="s-photo"></span>

@@ -38,5 +38,6 @@ describe('RemoteWidget', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('Ten widget jest chwilowo niedostępny');
+    expect(fixture.nativeElement.querySelector('.retry')?.textContent).toContain('Odśwież stronę');
   });
 });
