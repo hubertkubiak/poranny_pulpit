@@ -5,7 +5,8 @@ const DEFAULT_LOCATION = { lat: 52.23, lon: 21.01, place: 'Warszawa' };
 const CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP'];
 const WEATHER_CACHE_LIMIT = 100;
 const MINUTE = 60 * 1000;
-const DAY = 24 * 60 * MINUTE;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 // The shell has no remotes hardcoded: it reads this manifest at startup.
 // Removing an entry here (and restarting the API) removes a widget without rebuilding the shell.
@@ -145,9 +146,22 @@ export function endOfDay(now = new Date()) {
   return midnight.getTime();
 }
 
+export function isoDate(now = new Date()) {
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+// NBP publishes table A on business days around noon. Until today's quote is in,
+// re-check every hour; once it is, keep it until midnight.
+export function ratesExpiry(rates, now = new Date()) {
+  return rates.date === isoDate(now) ? endOfDay(now) : now.getTime() + HOUR;
+}
+
 // ---------- cache ----------
 
 // Tiny in-memory cache: Map of { data, expiresAt }, the oldest entry is evicted past the limit.
+// `ttl` is either milliseconds or a function (data) => expiresAt timestamp.
 // When the upstream API fails, stale data is better than nothing.
 export async function cached(store, key, ttl, load, limit = Infinity) {
   const hit = store.get(key);
@@ -155,7 +169,7 @@ export async function cached(store, key, ttl, load, limit = Infinity) {
   try {
     const data = await load();
     store.delete(key);
-    store.set(key, { data, expiresAt: typeof ttl === 'function' ? ttl() : Date.now() + ttl });
+    store.set(key, { data, expiresAt: typeof ttl === 'function' ? ttl(data) : Date.now() + ttl });
     if (store.size > limit) store.delete(store.keys().next().value);
     return data;
   } catch (err) {
@@ -205,7 +219,7 @@ function loadPlace({ lat, lon, isDefault }) {
 }
 
 function loadRates() {
-  return cached(ratesCache, 'rates', () => endOfDay(), async () => {
+  return cached(ratesCache, 'rates', (rates) => ratesExpiry(rates), async () => {
     const currencies = await Promise.all(
       CURRENCIES.map(async (code) =>
         normalizeCurrency(

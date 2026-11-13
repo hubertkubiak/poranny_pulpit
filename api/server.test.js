@@ -6,11 +6,13 @@ import {
   cached,
   describeWeather,
   endOfDay,
+  isoDate,
   FEDERATION_MANIFEST,
   normalizeCurrency,
   normalizeWeather,
   parseCoords,
   pickPlace,
+  ratesExpiry,
   roundCoord,
   throttle,
 } from './server.js';
@@ -119,6 +121,19 @@ test('endOfDay returns the next local midnight', () => {
   );
 });
 
+describe('ratesExpiry', () => {
+  const morning = new Date(2026, 10, 13, 8, 0);
+
+  test("re-checks in an hour while today's quote is not published yet", () => {
+    assert.equal(ratesExpiry({ date: '2026-11-12' }, morning), morning.getTime() + 60 * 60 * 1000);
+  });
+
+  test("keeps today's quote until midnight", () => {
+    assert.equal(isoDate(morning), '2026-11-13');
+    assert.equal(ratesExpiry({ date: '2026-11-13' }, morning), endOfDay(morning));
+  });
+});
+
 describe('cached', () => {
   afterEach(() => mock.timers.reset());
 
@@ -140,6 +155,12 @@ describe('cached', () => {
 
   test('rethrows when there is nothing in cache', async () => {
     await assert.rejects(cached(new Map(), 'k', 1000, async () => { throw new Error('down'); }), /down/);
+  });
+
+  test('passes loaded data to a ttl function', async () => {
+    const store = new Map();
+    await cached(store, 'k', (data) => data.length, async () => [1, 2, 3]);
+    assert.equal(store.get('k').expiresAt, 3);
   });
 
   test('evicts the oldest entry past the limit', async () => {
