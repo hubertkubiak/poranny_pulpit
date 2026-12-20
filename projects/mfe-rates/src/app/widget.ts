@@ -1,7 +1,8 @@
 import { Component, resource } from '@angular/core';
 import { toPoints } from './chart';
+import { environment } from '../environments/environment';
 
-const API_URL = 'http://localhost:3000/api/rates';
+const API_URL = `${environment.apiUrl}/api/rates`;
 
 export interface Currency {
   code: string;

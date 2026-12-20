@@ -1,6 +1,7 @@
 import { Component, resource } from '@angular/core';
+import { environment } from '../environments/environment';
 
-const API_URL = 'http://localhost:3000/api/dog';
+const API_URL = `${environment.apiUrl}/api/dog`;
 
 export interface Dog {
   imageUrl: string;

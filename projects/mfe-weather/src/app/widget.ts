@@ -1,8 +1,9 @@
 import { Component, resource } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { toPoints } from './chart';
+import { environment } from '../environments/environment';
 
-const API_URL = 'http://localhost:3000/api/weather';
+const API_URL = `${environment.apiUrl}/api/weather`;
 const GEO_TIMEOUT_MS = 5000;
 
 export interface Weather {

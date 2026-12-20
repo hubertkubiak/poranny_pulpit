@@ -1,0 +1,104 @@
+# Render Blueprint: the API as a web service and the shell + 3 remotes as static sites.
+#
+# Every service gets the URL https://<name>.onrender.com. If Render assigns a different one
+# (the name is taken), update it here (env vars of the API) and in
+# projects/*/src/environments/environment.production.ts (the API URL used by the frontends).
+#
+# buildFilter: a push rebuilds only the apps whose files changed, so deploying one remote
+# does not touch the shell or the other remotes.
+
+services:
+  - type: web
+    name: poranny-pulpit-api
+    runtime: node
+    plan: free
+    rootDir: api
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      # Contact email for the Nominatim User-Agent; Render asks for it when the Blueprint is created.
+      - key: NOMINATIM_CONTACT
+        sync: false
+      - key: MFE_WEATHER_URL
+        value: https://poranny-pulpit-weather.onrender.com
+      - key: MFE_RATES_URL
+        value: https://poranny-pulpit-rates.onrender.com
+      - key: MFE_DOG_URL
+        value: https://poranny-pulpit-dog.onrender.com
+      - key: ALLOWED_ORIGINS
+        value: https://poranny-pulpit.onrender.com,https://poranny-pulpit-weather.onrender.com,https://poranny-pulpit-rates.onrender.com,https://poranny-pulpit-dog.onrender.com
+
+  - type: web
+    name: poranny-pulpit
+    runtime: static
+    buildCommand: npm ci && npx ng build shell
+    staticPublishPath: dist/shell/browser
+    buildFilter:
+      paths:
+        - projects/shell/**
+        - angular.json
+        - package.json
+        - package-lock.json
+        - tsconfig.json
+
+  # The shell loads remoteEntry.json and the remote's modules cross-origin, so remotes need CORS.
+  # remoteEntry.json is not hashed: no-cache makes a fresh deploy visible on the next page load.
+  - type: web
+    name: poranny-pulpit-weather
+    runtime: static
+    buildCommand: npm ci && npx ng build mfe-weather
+    staticPublishPath: dist/mfe-weather/browser
+    headers:
+      - path: /*
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /remoteEntry.json
+        name: Cache-Control
+        value: no-cache
+    buildFilter:
+      paths:
+        - projects/mfe-weather/**
+        - angular.json
+        - package.json
+        - package-lock.json
+        - tsconfig.json
+
+  - type: web
+    name: poranny-pulpit-rates
+    runtime: static
+    buildCommand: npm ci && npx ng build mfe-rates
+    staticPublishPath: dist/mfe-rates/browser
+    headers:
+      - path: /*
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /remoteEntry.json
+        name: Cache-Control
+        value: no-cache
+    buildFilter:
+      paths:
+        - projects/mfe-rates/**
+        - angular.json
+        - package.json
+        - package-lock.json
+        - tsconfig.json
+
+  - type: web
+    name: poranny-pulpit-dog
+    runtime: static
+    buildCommand: npm ci && npx ng build mfe-dog
+    staticPublishPath: dist/mfe-dog/browser
+    headers:
+      - path: /*
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /remoteEntry.json
+        name: Cache-Control
+        value: no-cache
+    buildFilter:
+      paths:
+        - projects/mfe-dog/**
+        - angular.json
+        - package.json
+        - package-lock.json
+        - tsconfig.json

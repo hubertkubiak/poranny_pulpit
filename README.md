@@ -24,6 +24,7 @@ Pogoda, kursy walut i pies dnia: każdy widget to osobna aplikacja Angular, a sh
 - [Jak działa federacja w tym projekcie](#-jak-działa-federacja-w-tym-projekcie)
 - [Technologie](#-technologie)
 - [Uruchomienie](#-uruchomienie)
+- [Deploy na Render](#-deploy-na-render)
 - [Testy](#-testy)
 - [Struktura repo](#-struktura-repo)
 - [Ćwiczenia](#-ćwiczenia)
@@ -241,9 +242,30 @@ Osobne skrypty:
 
 > 💡 `api/.env` jest w `.gitignore`. Email trafia tylko do nagłówka `User-Agent` zapytań backend → Nominatim, nigdy do frontu.
 
-> ⚠️ Adresy są wpisane na sztywno, żeby kod był jak najprostszy: API (`http://localhost:3000`) w `shell/src/main.ts` i w `widget.ts` każdego remote'a, URL-e remote'ów w `FEDERATION_MANIFEST` w `api/server.js`, a dozwolone originy w `ALLOWED_ORIGIN` tamże. Zmiana portu albo deploy wymaga poprawienia wszystkich tych miejsc (zob. ćwiczenie 7).
+> ⚠️ Adres API dla frontendów jest w `src/environments/environment.ts` każdego projektu (lokalnie `http://localhost:3000`), a build produkcyjny podmienia go na `environment.production.ts` (`fileReplacements` w `angular.json`). URL-e remote'ów w manifeście, dozwolone originy (CORS) i port API mają lokalne wartości domyślne w `api/server.js`, a na produkcji przychodzą ze zmiennych środowiskowych `MFE_WEATHER_URL`, `MFE_RATES_URL`, `MFE_DOG_URL`, `ALLOWED_ORIGINS` i `PORT`.
 
 ---
+
+## ☁️ Deploy na Render
+
+Plik [`render.yaml`](render.yaml) to Blueprint opisujący pięć usług:
+
+| Usługa | Typ | Adres |
+|---|---|---|
+| `poranny-pulpit-api` | Web Service (Node, plan free) | `https://poranny-pulpit-api.onrender.com` |
+| `poranny-pulpit` | Static Site (shell) | `https://poranny-pulpit.onrender.com` |
+| `poranny-pulpit-weather` | Static Site | `https://poranny-pulpit-weather.onrender.com` |
+| `poranny-pulpit-rates` | Static Site | `https://poranny-pulpit-rates.onrender.com` |
+| `poranny-pulpit-dog` | Static Site | `https://poranny-pulpit-dog.onrender.com` |
+
+1. Wypchnij repo na GitHuba (albo GitLaba/Bitbucketa).
+2. W panelu Rendera: **New → Blueprint**, wskaż repo. Render zapyta o `NOMINATIM_CONTACT` (email do `User-Agent`).
+3. Sprawdź adresy, które Render nadał usługom. Jeśli któraś nazwa była zajęta i adres jest inny, popraw go w `render.yaml` (zmienne API) i w `projects/*/src/environments/environment.production.ts`, a potem wypchnij zmiany.
+
+Co warto wiedzieć:
+- Remote'y wysyłają nagłówek `Access-Control-Allow-Origin: *`, bo shell pobiera ich `remoteEntry.json` i moduły z innej domeny.
+- `buildFilter` sprawia, że push przebudowuje tylko aplikacje, których pliki się zmieniły: deploy remote'a nie rusza shella.
+- Darmowy Web Service usypia się po 15 min bez ruchu. Pierwsze wejście potem trwa około minuty, a cache w pamięci API jest pusty.
 
 ## 🧪 Testy
 
@@ -293,6 +315,7 @@ poranny-pulpit/
 │   ├── server.test.js
 │   └── .env.example
 ├── angular.json
+├── render.yaml                 # Blueprint dla Rendera
 └── package.json
 ```
 
@@ -306,7 +329,7 @@ poranny-pulpit/
 4. **Nowy remote w innym frameworku:** dodaj `mfe-quote` w React (Native Federation ma adapter esbuild) i dopisz go do manifestu.
 5. **Feature flag:** API zwraca różne manifesty zależnie od parametru (`?beta=1`).
 6. **Origin i uprawnienia przeglądarki:** zezwól na lokalizację w shellu (`:4200`), a potem uruchom `mfe-weather` samodzielnie (`:4201`) i zobacz, że przeglądarka pyta ponownie. Kod remote'a załadowany przez federację wykonuje się w originie hosta, więc dziedziczy jego uprawnienia, localStorage i cookies. Zastanów się, co to oznacza dla bezpieczeństwa.
-7. **Deploy:** wrzuć remote'y na osobne hostingi statyczne i podmień URL-e w manifeście. Adres API przenieś z kodu do konfiguracji (np. `environment.ts` per projekt albo plik `config.json` pobierany przy starcie) i dopasuj CORS w API.
+7. **Jeden build na wiele środowisk:** zamiast `environment.production.ts` (adres API wkompilowany w bundle) pobieraj przy starcie plik `config.json` z adresem API. Ten sam build zadziała wtedy lokalnie, na stagingu i na produkcji.
 
 ---
 

@@ -1,6 +1,6 @@
 import express from 'express';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
 const DEFAULT_LOCATION = { lat: 52.23, lon: 21.01, place: 'Warszawa' };
 const CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP'];
 // Max entries in the per-coordinate caches (weather and place names).
@@ -13,13 +13,21 @@ const DAY = 24 * HOUR;
 
 // The shell has no remotes hardcoded: it reads this manifest at startup.
 // Removing an entry here (and restarting the API) removes a widget without rebuilding the shell.
+// Locally the remotes run on localhost; in production their URLs come from env vars (render.yaml).
 export const FEDERATION_MANIFEST = {
-  'mfe-weather': 'http://localhost:4201/remoteEntry.json',
-  'mfe-rates': 'http://localhost:4202/remoteEntry.json',
-  'mfe-dog': 'http://localhost:4203/remoteEntry.json',
+  'mfe-weather': `${process.env.MFE_WEATHER_URL ?? 'http://localhost:4201'}/remoteEntry.json`,
+  'mfe-rates': `${process.env.MFE_RATES_URL ?? 'http://localhost:4202'}/remoteEntry.json`,
+  'mfe-dog': `${process.env.MFE_DOG_URL ?? 'http://localhost:4203'}/remoteEntry.json`,
 };
 
-const ALLOWED_ORIGIN = /^http:\/\/localhost:420[0-3]$/;
+// Origins allowed to call the API: the shell and the remotes (each also runs standalone).
+// ALLOWED_ORIGINS is a comma-separated list; without it only the local dev servers are allowed.
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS ??
+    'http://localhost:4200,http://localhost:4201,http://localhost:4202,http://localhost:4203')
+    .split(',')
+    .map((origin) => origin.trim()),
+);
 
 const USER_AGENT = `poranny-pulpit/1.0 (kontakt: ${process.env.NOMINATIM_CONTACT ?? 'brak'})`;
 
@@ -294,7 +302,7 @@ export const app = express();
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && ALLOWED_ORIGIN.test(origin)) {
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }

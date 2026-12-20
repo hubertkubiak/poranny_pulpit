@@ -1,8 +1,9 @@
 import { initFederation, NativeFederationResult } from '@angular-architects/native-federation';
+import { environment } from './environments/environment';
 
 // The shell knows nothing about its remotes at build time. It asks the API at startup
 // which remotes exist and where their remoteEntry.json files live.
-const MANIFEST_URL = 'http://localhost:3000/api/federation-manifest';
+const MANIFEST_URL = `${environment.apiUrl}/api/federation-manifest`;
 
 async function start() {
   const manifest: Record<string, string> = await fetch(MANIFEST_URL)
